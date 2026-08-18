@@ -1,4 +1,4 @@
-import { postUniversalMessage } from './post-message.js';
+import { postUniversalMessage, setHostOrigin } from './post-message.js';
 import ClickLink from './messages/click-link.js';
 import RequestResize from './messages/request-resize.js';
 import enableRouter from './router.js';
@@ -142,6 +142,7 @@ export {
   requestResize,
   requestRefresh,
   postUniversalMessage,
+  setHostOrigin,
   ping,
   ready,
   host,

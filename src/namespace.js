@@ -4,6 +4,7 @@ import {
   requestClose,
   requestSync,
   postUniversalMessage,
+  setHostOrigin,
   ping,
   ready,
   requestResize,
@@ -15,6 +16,7 @@ import {
 ext['requestClose'] = requestClose;
 ext['requestSync'] = requestSync;
 ext['postUniversalMessage'] = postUniversalMessage;
+ext['setHostOrigin'] = setHostOrigin;
 ext['ping'] = ping;
 ext['ready'] = ready;
 ext['requestResize'] = requestResize;

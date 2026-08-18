@@ -6,6 +6,37 @@ const NS = {
   IOS: 'bannoIOSBridge',
 };
 
+// origin of the host application for browser (iframe) messages.
+// configurable via setHostOrigin; defaults to the origin of the embedding
+// page (document.referrer) so messages are not broadcast with '*'.
+let hostOrigin;
+
+/**
+ * set the origin of the host application that iframe messages are sent to
+ * @param {string} origin
+ */
+function setHostOrigin(origin) {
+  hostOrigin = new URL(origin).origin;
+}
+
+/**
+ * resolve the targetOrigin used when posting to the parent frame
+ * @return {string}
+ */
+function getTargetOrigin() {
+  if (hostOrigin) {
+    return hostOrigin;
+  }
+  if (document.referrer) {
+    try {
+      return new URL(document.referrer).origin;
+    } catch (e) {
+      // ignore malformed referrer and fall through
+    }
+  }
+  return '*';
+}
+
 // Android will pass us a port that we should use to send messages
 let port;
 function portListener(event) {
@@ -35,7 +66,7 @@ function postUniversalMessage(message) {
     // @ts-ignore
     window.webkit.messageHandlers[NS.IOS].postMessage(message);
   } else if (window.parent !== window) {
-    window.parent.postMessage(message, '*');
+    window.parent.postMessage(message, getTargetOrigin());
   } else {
     return false;
   }
@@ -66,4 +97,4 @@ function postAsyncMessage(message, wait = 1000) {
   });
 }
 
-export { postUniversalMessage, postAsyncMessage };
+export { postUniversalMessage, postAsyncMessage, setHostOrigin };
