@@ -10,6 +10,7 @@ import {
   host,
   HOST_EVENTS,
   enableRouter,
+  setAllowedHostOrigins,
 } from './index.js';
 
 ext['requestClose'] = requestClose;
@@ -21,3 +22,4 @@ ext['requestResize'] = requestResize;
 ext['host'] = host;
 ext['HOST_EVENTS'] = HOST_EVENTS;
 ext['enableRouter'] = enableRouter;
+ext['setAllowedHostOrigins'] = setAllowedHostOrigins;
