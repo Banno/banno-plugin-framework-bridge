@@ -6,15 +6,65 @@ const NS = {
   IOS: 'bannoIOSBridge',
 };
 
+/** @type {!Object<string, string>} */
+const TRANSPORTS = {
+  PORT: 'port',
+  ANDROID: 'android',
+  IOS: 'ios',
+  PARENT: 'parent',
+};
+
 // Android will pass us a port that we should use to send messages
 let port;
+/** @type {!Array<function():void>} */
+let portWaiters = [];
 function portListener(event) {
   if (event.ports && event.ports[0]) {
     [port] = event.ports;
     window.removeEventListener('message', portListener);
+    const waiters = portWaiters;
+    portWaiters = [];
+    waiters.forEach(callback => callback());
   }
 }
 window.addEventListener('message', portListener);
+
+/**
+ * call back once Android has passed us its port (immediately if it already has).
+ * @param {function():void} callback
+ * @return {function():void} cancels the wait
+ */
+function onPortReady(callback) {
+  if (port) {
+    callback();
+    return () => {};
+  }
+  portWaiters.push(callback);
+  return () => {
+    portWaiters = portWaiters.filter(cb => cb !== callback);
+  };
+}
+
+/**
+ * which route postUniversalMessage will use right now, or null if none.
+ * @return {?string} a TRANSPORTS value
+ */
+function getTransport() {
+  if (port) {
+    return TRANSPORTS.PORT;
+  }
+  if (window[NS.ANDROID] && window[NS.ANDROID].postMessage) {
+    return TRANSPORTS.ANDROID;
+  }
+  // @ts-ignore
+  if (window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers[NS.IOS]) {
+    return TRANSPORTS.IOS;
+  }
+  if (window.parent !== window) {
+    return TRANSPORTS.PARENT;
+  }
+  return null;
+}
 
 /**
  * post a message to the host application
@@ -24,20 +74,24 @@ window.addEventListener('message', portListener);
 function postUniversalMessage(message) {
   // if modern Android, we should have a port.
   // if legacy Android, we should have a 'bannoAndroidBridge' namespace.
-  // if iOS, we should have a webkit.messageHandlers.bannoBridge namespace.
+  // if iOS, we should have a webkit.messageHandlers.bannoIOSBridge namespace.
   // for browsers, use regular postMessage.
-  if (port) {
-    port.postMessage(JSON.stringify(message));
-  } else if (window[NS.ANDROID] && window[NS.ANDROID].postMessage) {
-    window[NS.ANDROID].postMessage(JSON.stringify(message));
-    // @ts-ignore
-  } else if (window.webkit && window.webkit.messageHandlers[NS.IOS]) {
-    // @ts-ignore
-    window.webkit.messageHandlers[NS.IOS].postMessage(message);
-  } else if (window.parent !== window) {
-    window.parent.postMessage(message, '*');
-  } else {
-    return false;
+  switch (getTransport()) {
+    case TRANSPORTS.PORT:
+      port.postMessage(JSON.stringify(message));
+      break;
+    case TRANSPORTS.ANDROID:
+      window[NS.ANDROID].postMessage(JSON.stringify(message));
+      break;
+    case TRANSPORTS.IOS:
+      // @ts-ignore
+      window.webkit.messageHandlers[NS.IOS].postMessage(message);
+      break;
+    case TRANSPORTS.PARENT:
+      window.parent.postMessage(message, '*');
+      break;
+    default:
+      return false;
   }
   return true;
 }
@@ -66,4 +120,4 @@ function postAsyncMessage(message, wait = 1000) {
   });
 }
 
-export { postUniversalMessage, postAsyncMessage };
+export { postUniversalMessage, postAsyncMessage, getTransport, onPortReady, TRANSPORTS };
