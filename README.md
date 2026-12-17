@@ -64,3 +64,57 @@ The web app can dispatch the following events up to the host application:
 `request-resize` - The web app has been resized and is reporting it's new height.
 
 `request-sync` - The web app needs the host to perform a sync.
+
+## Wallet provisioning (Alpha)
+
+Lets a plugin add a card to Apple Wallet or Google Wallet through the Banno mobile app.
+
+```js
+import {
+  queryWalletProvisioning,
+  requestWalletProvisioning,
+  WALLET_PROVISIONING_STATUS,
+} from '@jack-henry/banno-plugin-framework-bridge';
+
+const card = { bannoCardId, institutionId, correlationId };
+button.hidden = true;
+
+queryWalletProvisioning(card).then(status => {
+  button.hidden = status !== WALLET_PROVISIONING_STATUS.ELIGIBLE;
+});
+
+button.addEventListener('click', () => {
+  button.disabled = true; // prevent double taps; the app guards too
+  requestWalletProvisioning(card);
+});
+```
+
+`queryWalletProvisioning(card, timeout = 5000)` sends `query-wallet-provisioning` and resolves to a status. Older apps ignore unknown messages, so a missing reply resolves to `unavailable`.
+
+Only the mobile apps can answer:
+- In an iframe (Banno Online) or a plain browser, it resolves `unavailable` straight away without sending anything. Keep using web push provisioning there.
+- In an Android webview, it first waits for the app to pass its message port, so it's safe to call on page load. The timeout covers that wait and the reply.
+
+| Status | When |
+| --- | --- |
+| `eligible` | The ability is on, the card is eligible, the device can add passes, and the card isn't already on the phone or paired watch. |
+| `alreadyAdded` | The card is already in Wallet on every device it could go on. |
+| `unavailable` | Anything else: ability off, card ineligible, lookup failed, institution mismatch, message not from the expected page, or an older app. |
+
+`requestWalletProvisioning(card)` sends `request-wallet-provisioning` and returns whether it was sent. The app closes the web view and shows its own screens, so there is no reply. It isn't sent from an iframe or a plain browser.
+
+Notes:
+- `bannoCardId` is the card ID (`CardId`); for credit cards it is the account ID. Never send a PAN.
+- The app only accepts these messages from the main frame whose origin matches the SSO page's host. Messages from an iframe or another origin are ignored.
+
+### Host reply
+
+The app answers a query by dispatching a window event with the same `correlationId`:
+
+```js
+window.dispatchEvent(new CustomEvent('banno-wallet-provisioning', {
+  detail: { correlationId: '…', status: 'eligible' },
+}));
+```
+
+On iOS, build `detail` with `JSONEncoder`. Never interpolate strings into the script: `correlationId` comes from the page, so interpolating it would let the page inject script.
