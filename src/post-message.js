@@ -9,7 +9,11 @@ const NS = {
 // Android will pass us a port that we should use to send messages
 let port;
 function portListener(event) {
-  if (event.ports && event.ports[0]) {
+  // Only adopt a port from the native Android host. Ports delivered by the
+  // WebView (postWebMessage) arrive with a null source, whereas messages from
+  // any web content (parent, opener, sibling iframes) always carry a
+  // WindowProxy source and must not be able to hijack the outbound channel.
+  if (event.source === null && event.ports && event.ports[0]) {
     [port] = event.ports;
     window.removeEventListener('message', portListener);
   }
