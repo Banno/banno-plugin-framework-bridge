@@ -6,10 +6,40 @@ const NS = {
   IOS: 'bannoIOSBridge',
 };
 
+/** @type {!Array<string>} */
+let allowedHostOrigins = [];
+
+/**
+ * restrict inbound host messages to an explicit list of origins.
+ * When set, message events whose origin is not in the list are ignored.
+ * @param {!Array<string>} origins
+ */
+function setAllowedHostOrigins(origins) {
+  allowedHostOrigins = origins.slice();
+}
+
+/**
+ * check that a message event came from our host application.
+ * Native webview hosts (Android/iOS) inject messages into our own window,
+ * while in Online our host is the embedding parent frame. Messages from any
+ * other window (opener, unrelated frames) are never trusted.
+ * @param {!MessageEvent} event
+ * @return {boolean}
+ */
+function isTrustedHostMessage(event) {
+  if (event.source !== window && event.source !== window.parent) {
+    return false;
+  }
+  if (allowedHostOrigins.length > 0 && allowedHostOrigins.indexOf(event.origin) === -1) {
+    return false;
+  }
+  return true;
+}
+
 // Android will pass us a port that we should use to send messages
 let port;
 function portListener(event) {
-  if (event.ports && event.ports[0]) {
+  if (isTrustedHostMessage(event) && event.ports && event.ports[0]) {
     [port] = event.ports;
     window.removeEventListener('message', portListener);
   }
@@ -55,7 +85,7 @@ function postAsyncMessage(message, wait = 1000) {
       reject(message);
     }, wait);
     const responder = event => {
-      if (event.data.id === id) {
+      if (isTrustedHostMessage(event) && event.data && event.data.id === id) {
         clearTimeout(timeout);
         resolve(event.data);
         window.removeEventListener('message', responder);
@@ -66,4 +96,4 @@ function postAsyncMessage(message, wait = 1000) {
   });
 }
 
-export { postUniversalMessage, postAsyncMessage };
+export { postUniversalMessage, postAsyncMessage, isTrustedHostMessage, setAllowedHostOrigins };

@@ -1,4 +1,8 @@
-import { postUniversalMessage } from './post-message.js';
+import {
+  postUniversalMessage,
+  isTrustedHostMessage,
+  setAllowedHostOrigins,
+} from './post-message.js';
 import ClickLink from './messages/click-link.js';
 import RequestResize from './messages/request-resize.js';
 import enableRouter from './router.js';
@@ -133,6 +137,9 @@ const HOST_EVENTS = {
 
 // listen for messages from our host and relay as events
 window.addEventListener('message', event => {
+  if (!isTrustedHostMessage(event) || !event.data || typeof event.data.type !== 'string') {
+    return;
+  }
   host.dispatchEvent(new CustomEvent(event.data.type, { detail: event.data.data }));
 });
 
@@ -147,4 +154,5 @@ export {
   host,
   HOST_EVENTS,
   enableRouter,
+  setAllowedHostOrigins,
 };
