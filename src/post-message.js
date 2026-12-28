@@ -31,7 +31,7 @@ function postUniversalMessage(message) {
   } else if (window[NS.ANDROID] && window[NS.ANDROID].postMessage) {
     window[NS.ANDROID].postMessage(JSON.stringify(message));
     // @ts-ignore
-  } else if (window.webkit && window.webkit.messageHandlers[NS.IOS]) {
+  } else if (window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers[NS.IOS]) {
     // @ts-ignore
     window.webkit.messageHandlers[NS.IOS].postMessage(message);
   } else if (window.parent !== window) {
