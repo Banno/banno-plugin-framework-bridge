@@ -1,13 +1,13 @@
 {
   "name": "@jack-henry/banno-plugin-framework-bridge",
-  "version": "1.0.3",
+  "version": "1.1.0",
   "description": "A library to facilitate communication between web apps running in a webview or iframe and their host application.",
   "type": "module",
   "main": "dist/banno-plugin-framework-bridge.js",
   "module": "src/index.js",
   "repository": {
     "type": "git",
-    "url": "https://github.com/Banno/banno-plugin-framework-bridge.git"
+    "url": "git+https://github.com/Banno/banno-plugin-framework-bridge.git"
   },
   "scripts": {
     "clean:typings": "rimraf -g './src/**/*.d.ts' && rimraf './index.d.ts'",
